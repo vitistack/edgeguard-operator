@@ -3,7 +3,7 @@
 > A Kubernetes operator that guards LoadBalancer Services at the edge — discovering their ports and ingress IPs, protecting them with finalizers, and reporting them to an upstream IPAM / edge API.
 
 <p>
-  <img alt="Go" src="https://img.shields.io/badge/Go-1.27.4+-00ADD8?logo=go&logoColor=white">
+  <img alt="Go" src="https://img.shields.io/badge/Go-1.27.5+-00ADD8?logo=go&logoColor=white">
   <img alt="Kubernetes" src="https://img.shields.io/badge/Kubernetes-1.31+-326CE5?logo=kubernetes&logoColor=white">
   <img alt="Kubebuilder" src="https://img.shields.io/badge/built%20with-Kubebuilder-326CE5?logo=kubernetes&logoColor=white">
   <img alt="API" src="https://img.shields.io/badge/API-security.vitistack.io%2Fv1alpha1-blue">
@@ -23,7 +23,7 @@ For each `EdgePolicy` the operator:
 - 🔗 **Protects the target Service** with a finalizer, so the policy can react before the Service is deleted.
 - 🔎 **Discovers** the Service's ports and load balancer ingress IPs (split into IPv4 / IPv6).
 - 📡 **Reports** the discovered state to an external upstream API (whenever `spec.filter` or `spec.ddos` is set — `filter.enabled` is carried in the payload to signal whether discovery is on), enriched with the datacenter, any user-declared additional ports, an IPAM zone, and a credential resolved from a Kubernetes `Secret`. When a policy or its Service is removed, the operator **withdraws** the report with an HTTP `DELETE`.
-- 🌍 **Declares a DDoS region policy** (`norway` / `nordic` / `europe`) plus optional extra CIDR allowances, reported upstream.
+- 🌍 **Declares a DDoS region policy** (`norway`) plus optional extra CIDR allowances, reported upstream.
 - 🧭 **Surfaces everything on `.status`** as standard `metav1.Condition`s, visible with `kubectl get edgepolicies`.
 
 Reconciliation is **idempotent** and tolerant: missing Secrets, missing upstream configuration, and transient upstream outages are surfaced on the status rather than crashing the reconcile loop.
@@ -66,9 +66,9 @@ flowchart LR
 | `targetRef.name` | string | ✅ | Name of the target Service, in the **same namespace** as the policy. |
 | `filter.enabled` | bool | ⬜ | Whether service port discovery is on. Reflected in the upstream report's `filter.enabled`. Defaults to `false` when omitted. Note: it is the presence of the `filter` block (not this flag) that drives upstream reporting — a report is still sent with `enabled: false` so the upstream tracks the current state. |
 | `filter.additionalPortList` | []AdditionalPort | ⬜ | Extra user-declared ports reported upstream alongside the discovered Service ports (max 256). |
-| `datacenter` | enum | ✅ | Availability zone the policy belongs to, reported upstream. One of `no-east-az1`, `no-east-az2`, `no-central-az1`, `no-central-az2`, `no-west-az1`, `no-west-az2`, `no-north-az1`, `no-north-az2`. |
+| `datacenter` | enum | ✅ | Availability zone the policy belongs to, reported upstream. One of `no-east-az1`, `no-east-az2`, `no-central-az1`, `no-central-az2`, `no-west-az1`, `no-north-az1`. |
 | `ddos.enabled` | bool | ⬜ | Whether the DDoS geographic region policy is on. Reflected in the upstream report's `ddos.enabled`. Defaults to `false` when omitted. |
-| `ddos.region` | enum | ⬜ | One of `norway`, `nordic`, `europe`. |
+| `ddos.region` | enum | ⬜ | One of `norway`. |
 | `ddos.additionalCidrList` | []CIDR | ⬜ | Extra IPv4/IPv6 CIDRs allowed regardless of region (max 256). Each entry must be a valid CIDR no wider than `/24` for IPv4 or `/56` for IPv6 (e.g. `192.0.2.0/23` or `2001:db8::/48` is rejected). |
 
 **`AdditionalPort`** (each entry in `filter.additionalPortList`):
@@ -284,7 +284,7 @@ Outcome mapping (reuses the existing status machinery):
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Go **v1.27.4+**
+- Go **v1.27.5+**
 - Docker **17.03+**
 - kubectl **v1.31+**
 - Access to a Kubernetes **v1.31+** cluster — required because the API contract uses **CEL validation rules** (`x-kubernetes-validations`), which need CRD validation expressions that are GA from Kubernetes 1.31.

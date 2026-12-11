@@ -76,9 +76,7 @@ spec:
                 - no-central-az1
                 - no-central-az2
                 - no-west-az1
-                - no-west-az2
                 - no-north-az1
-                - no-north-az2
                 - test-south-az1
                 type: string
               ddos:
@@ -113,8 +111,6 @@ spec:
                     description: Geographic region permitted by the edge policy.
                     enum:
                     - norway
-                    - nordic
-                    - europe
                     type: string
                 type: object
               filter:
