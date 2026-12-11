@@ -586,7 +586,7 @@ var _ = Describe("EdgePolicy Controller", func() {
 						Kind:       kindService,
 						Name:       deleteServiceName,
 					},
-					Datacenter: "no-west-az2",
+					Datacenter: "no-west-az1",
 					Filter:     &securityv1alpha1.FilterSpec{Enabled: true},
 				},
 			}
@@ -645,7 +645,7 @@ var _ = Describe("EdgePolicy Controller", func() {
 			Expect(reporter.deletes).To(HaveLen(1))
 			del := reporter.deletes[0]
 			Expect(del.ServiceName).To(Equal(deleteServiceName))
-			Expect(del.Datacenter).To(Equal("no-west-az2"))
+			Expect(del.Datacenter).To(Equal("no-west-az1"))
 			Expect(del.Filter.ObservedPorts).To(HaveLen(1))
 
 			By("confirming the withdraw carries the resolved IPAM credential")
