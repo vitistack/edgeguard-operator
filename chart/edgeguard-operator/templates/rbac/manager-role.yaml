@@ -21,6 +21,7 @@ rules:
 - apiGroups:
   - ""
   resources:
+  - nodes
   - secrets
   verbs:
   - get
@@ -34,6 +35,20 @@ rules:
   - list
   - patch
   - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - services/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - discovery.k8s.io
+  resources:
+  - endpointslices
+  verbs:
+  - get
+  - list
   - watch
 - apiGroups:
   - security.vitistack.io

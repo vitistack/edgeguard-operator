@@ -671,14 +671,20 @@ func filterReport(policy *securityv1alpha1.EdgePolicy, observed []upstream.Port)
 // the filter section is always present. The additionalCidrList is always a non-nil
 // slice (empty when none are declared) so it serializes as [] rather than null.
 func ddosReport(policy *securityv1alpha1.EdgePolicy) *upstream.DDoSReport {
+	// Default region to "norway" when omitted or empty, regardless of enabled flag.
+	defaultRegion := "norway"
 	if policy.Spec.DDoS == nil {
-		return &upstream.DDoSReport{Enabled: false, AdditionalCidrList: []string{}}
+		return &upstream.DDoSReport{Enabled: false, Region: defaultRegion, AdditionalCidrList: []string{}}
 	}
 	allow := make([]string, 0, len(policy.Spec.DDoS.AdditionalCidrList))
 	allow = append(allow, policy.Spec.DDoS.AdditionalCidrList...)
+	region := policy.Spec.DDoS.Region
+	if strings.TrimSpace(region) == "" {
+		region = defaultRegion
+	}
 	return &upstream.DDoSReport{
 		Enabled:            policy.Spec.DDoS.Enabled,
-		Region:             policy.Spec.DDoS.Region,
+		Region:             region,
 		AdditionalCidrList: allow,
 	}
 }

@@ -93,6 +93,7 @@ func main() {
 	var upstreamReportingStatusQueue bool
 	var upstreamStatusQueuePollInterval time.Duration
 	var upstreamStatusQueuePollTimeout time.Duration
+	var autoCreateEdgePolicy bool
 	var tlsOpts []func(*tls.Config)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
@@ -145,6 +146,10 @@ func main() {
 			"letting the controller requeue (e.g. 30s, 2m). Defaults to the "+
 			"UPSTREAM_REPORTING_STATUS_QUEUE_POLL_TIMEOUT environment variable, or the built-in default "+
 			"when unset. Only used with --upstream-reporting-status-queue.")
+	flag.BoolVar(&autoCreateEdgePolicy, "auto-create-edgepolicy", envBool("AUTO_CREATE_EDGEPOLICY"),
+		"If set, an EdgePolicy named after the Service is created in its namespace for every Service "+
+			"annotated with ipam.vitistack.io/zone: inet. Defaults to the AUTO_CREATE_EDGEPOLICY "+
+			"environment variable.")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -303,6 +308,17 @@ func main() {
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "edgepolicy")
 		os.Exit(1)
+	}
+	if autoCreateEdgePolicy {
+		if err := (&controller.ServiceReconciler{
+			Client:    mgr.GetClient(),
+			Scheme:    mgr.GetScheme(),
+			APIReader: mgr.GetAPIReader(),
+		}).SetupWithManager(mgr); err != nil {
+			setupLog.Error(err, "Failed to create controller", "controller", "service")
+			os.Exit(1)
+		}
+		setupLog.Info("Automatic EdgePolicy creation enabled for Services annotated with ipam.vitistack.io/zone: inet")
 	}
 	// +kubebuilder:scaffold:builder
 
