@@ -111,6 +111,9 @@ spec:
         {{- $env = append $env (dict "name" "UPSTREAM_INSECURE_SKIP_VERIFY" "value" (.insecureSkipVerify | toString)) }}
         {{- end }}
         {{- end }}
+        {{- if not (kindIs "invalid" .Values.manager.autoCreateEdgePolicy) }}
+        {{- $env = append $env (dict "name" "AUTO_CREATE_EDGEPOLICY" "value" (.Values.manager.autoCreateEdgePolicy | toString)) }}
+        {{- end }}
         {{- if $caBundle.enabled }}
         {{- $env = append $env (dict "name" "UPSTREAM_CA_BUNDLE" "value" ($caBundle.mountPath | toString)) }}
         {{- end }}

@@ -64,6 +64,16 @@ manager:
     reportingDisabled: "false"
     insecureSkipVerify: "false"
 
+  ## Automatic EdgePolicy creation (AUTO_CREATE_EDGEPOLICY).
+  ## When "true", the manager creates an EdgePolicy (same name and namespace as the
+  ## Service, filter.enabled: true) for every Service annotated with
+  ## ipam.vitistack.io/zone: inet. The datacenter is built from the annotations
+  ## vitistack.io/country, vitistack.io/region and vitistack.io/az of the Node that
+  ## runs the Service's Pods (e.g. "no-central-az1"); if they are missing nothing is
+  ## created. Set to "false" to disable.
+  ##
+  autoCreateEdgePolicy: "true"
+
   ## Additional environment variables for the manager container, appended after the
   ## upstream variables above. Use this for anything not covered by manager.upstream.
   ##

@@ -24,6 +24,7 @@ For each `EdgePolicy` the operator:
 - 🔎 **Discovers** the Service's ports and load balancer ingress IPs (split into IPv4 / IPv6).
 - 📡 **Reports** the discovered state to an external upstream API (whenever `spec.filter` or `spec.ddos` is set — `filter.enabled` is carried in the payload to signal whether discovery is on), enriched with the datacenter, any user-declared additional ports, an IPAM zone, and a credential resolved from a Kubernetes `Secret`. When a policy or its Service is removed, the operator **withdraws** the report with an HTTP `DELETE`.
 - 🌍 **Declares a DDoS region policy** (`norway`) plus optional extra CIDR allowances, reported upstream.
+- 🤖 **Can be created automatically** for every Service annotated with `ipam.vitistack.io/zone: inet` (see [Automatic EdgePolicy creation](#-automatic-edgepolicy-creation)).
 - 🧭 **Surfaces everything on `.status`** as standard `metav1.Condition`s, visible with `kubectl get edgepolicies`.
 
 Reconciliation is **idempotent** and tolerant: missing Secrets, missing upstream configuration, and transient upstream outages are surfaced on the status rather than crashing the reconcile loop.
@@ -121,6 +122,35 @@ When `spec.filter` or `spec.ddos` is set, the operator reads these annotations f
 | `ipam.vitistack.io/zone` | Reported upstream as `ipamZone`. |
 | `ipam.vitistack.io/secret` | Name of the `Secret` holding the IPAM credential. The special value `default` resolves to `ipam-system/default`; any other value resolves to a Secret of that name in the Service's own namespace. The credential is read from the Secret's **`secret`** data key. |
 
+### 🤖 Automatic EdgePolicy creation
+
+When `AUTO_CREATE_EDGEPOLICY` is enabled (the Helm chart enables it by default via `manager.autoCreateEdgePolicy: "true"`), the operator watches Services and, for every Service annotated with `ipam.vitistack.io/zone: inet`, creates an `EdgePolicy`:
+
+- with the **same name** as the Service, in the **same namespace**;
+- targeting that Service, with `filter.enabled: true`;
+- with `spec.datacenter` built as `<country>-<region>-<az>` from the annotations of the **Node that actually runs the Service** — the Node of a backing Pod, taken from the Service's `EndpointSlice`s (ready endpoints preferred):
+
+  ```yaml
+  # Node
+  metadata:
+    annotations:
+      vitistack.io/az: az1
+      vitistack.io/country: "no"
+      vitistack.io/region: central
+  # => spec.datacenter: no-central-az1
+  ```
+
+The auto-created policy is labelled `edgeguard.vitistack.io/auto-created: "true"` and **owned by the Service** (controller owner reference):
+
+- It is garbage collected when the Service is deleted (after the usual upstream withdrawal).
+- It is deleted when the annotation is removed or changed from `inet`, and recreated if it is deleted while the Service still opts in.
+- It is created once and not overwritten afterwards, so you can tune it (e.g. add `ddos` or `additionalPortList`).
+- An existing `EdgePolicy` with the same name that is **not** owned by the Service is never modified or deleted.
+
+If the Service has no endpoint running on a Node yet, or that Node is missing any of the three annotations, **nothing is created** and an `INFO` message is logged. Because the operator watches `EndpointSlice`s, creation is attempted again automatically when the Service's endpoints change (e.g. once its Pods are scheduled). A resulting datacenter that is not one of the allowed `spec.datacenter` values is rejected by the API server and logged.
+
+> ℹ️ Reading the Node requires `get` on the cluster-scoped `nodes` resource, so this feature needs the default cluster-scoped RBAC (`rbac.namespaced: false`).
+
 ---
 
 ## 📊 Status & conditions
@@ -168,6 +198,7 @@ The manager is configured with environment variables (each also has an equivalen
 | `UPSTREAM_INSECURE_SKIP_VERIFY` | `--upstream-insecure-skip-verify` | `false` | When truthy, **skips upstream TLS certificate verification**. For trusted dev/test mirrors with self-signed certificates only — **do not enable in production**. Prefer mounting a CA bundle (see the Helm chart's `manager.caBundle`). |
 | `UPSTREAM_REPORTING_STATUS_QUEUE` | `--upstream-reporting-status-queue` | `false` | When truthy, enables the **asynchronous status queue**: an accepted report (or withdrawal) is not treated as final — the upstream returns a status URL that the operator polls **non-blocking** (one poll per reconcile) until the queued job reports completion (success) or failure. Ignored when reporting is disabled. See [Reporting status queue](#-reporting-status-queue-async). |
 | `UPSTREAM_REPORTING_STATUS_QUEUE_POLL_INTERVAL` | `--upstream-reporting-status-queue-poll-interval` | `2s` | Delay before the controller polls a queued job's status URL again while it is still pending (Go duration, e.g. `2s`, `500ms`). Each reconcile performs a single poll and requeues after this interval, so a worker is never held waiting. An unset/invalid value falls back to the default. Only used when the status queue is enabled. |
+| `AUTO_CREATE_EDGEPOLICY` | `--auto-create-edgepolicy` | `false` (chart: `true`) | When truthy, an `EdgePolicy` is created automatically for every Service annotated with `ipam.vitistack.io/zone: inet`. See [Automatic EdgePolicy creation](#-automatic-edgepolicy-creation). Set via the chart's `manager.autoCreateEdgePolicy`. |
 | `UPSTREAM_REPORTING_STATUS_QUEUE_POLL_TIMEOUT` | `--upstream-reporting-status-queue-poll-timeout` | `30s` | **Deprecated / no-op.** Queued jobs are now polled non-blocking by the controller (one poll per reconcile, requeued at the poll interval until terminal), so there is no per-attempt timeout budget. Retained only so existing manifests and flags keep parsing; it has no effect. |
 
 ### Reporting modes at a glance
