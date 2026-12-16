@@ -63,7 +63,7 @@ type FilterSpec struct {
 	// +optional
 	// +listType=atomic
 	// +kubebuilder:validation:MaxItems=256
-	AdditionalPortList []AdditionalPort `json:"additionalPortList,omitempty"`
+	AdditionalPortList []AdditionalPort `json:"additionalPortList"`
 }
 
 // AdditionalPort is a user-declared port reported upstream alongside discovered ports.
@@ -125,7 +125,7 @@ type DDoSSpec struct {
 	// +kubebuilder:validation:items:MaxLength=43
 	// +kubebuilder:validation:XValidation:rule="self.all(cidr, isCIDR(cidr))",message="Each entry must be a valid IPv4 or IPv6 CIDR"
 	// +kubebuilder:validation:XValidation:rule="self.all(c, !isCIDR(c) || cidr(c).prefixLength() >= (cidr(c).ip().family() == 4 ? 24 : 56))",message="IPv4 CIDRs must be /24 or narrower and IPv6 CIDRs must be /56 or narrower"
-	AdditionalCidrList []string `json:"additionalCidrList,omitempty"`
+	AdditionalCidrList []string `json:"additionalCidrList"`
 }
 
 // ObservedPort describes a port discovered on the target Service.
