@@ -124,6 +124,8 @@ When `spec.filter` or `spec.ddos` is set, the operator reads these annotations f
 
 ### 🤖 Automatic EdgePolicy creation
 
+> **Note:** The controller respects the annotation `edgeguard.vitistack.io/auto-create: false`. When this annotation is present on a Service, the operator will **not** auto‑create an `EdgePolicy`, even if the Service has the `ipam.vitistack.io/zone: inet` annotation.
+
 When `AUTO_CREATE_EDGEPOLICY` is enabled (the Helm chart enables it by default via `manager.autoCreateEdgePolicy: "true"`), the operator watches Services and, for every Service annotated with `ipam.vitistack.io/zone: inet`, creates an `EdgePolicy`:
 
 - with the **same name** as the Service, in the **same namespace**;

@@ -220,8 +220,19 @@ func datacenterFromNode(node *corev1.Node) string {
 }
 
 // wantsAutoEdgePolicy reports whether the Service opted in to an auto-created EdgePolicy.
+// wantsAutoEdgePolicy reports whether a Service opts in to an auto-created EdgePolicy.
+// It returns true when the Service has the ipam.vitistack.io/zone annotation set to "inet"
+// and does not explicitly disable auto‑creation via the edgeguard.vitistack.io/auto-create annotation.
 func wantsAutoEdgePolicy(obj client.Object) bool {
-	return obj.GetAnnotations()[zoneAnnotation] == autoCreateZone
+	ann := obj.GetAnnotations()
+	if ann[zoneAnnotation] != autoCreateZone {
+		return false
+	}
+	// If the auto‑create annotation is present and set to "false", treat as disabled.
+	if val, ok := ann["edgeguard.vitistack.io/auto-create"]; ok && strings.EqualFold(val, "false") {
+		return false
+	}
+	return true
 }
 
 // autoEdgePolicyServicePredicate admits Service events where the opt-in annotation is
