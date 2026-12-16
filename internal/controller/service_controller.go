@@ -148,7 +148,15 @@ func (r *ServiceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				Name:       service.Name,
 			},
 			Datacenter: datacenter,
-			Filter:     &securityv1alpha1.FilterSpec{Enabled: true},
+			Filter: &securityv1alpha1.FilterSpec{
+    Enabled:            true,
+    AdditionalPortList: []securityv1alpha1.AdditionalPort{},
+},
+DDoS: &securityv1alpha1.DDoSSpec{
+    Enabled:            false,
+    Region:             "norway",
+    AdditionalCidrList: []string{},
+},
 		},
 	}
 	if err := controllerutil.SetControllerReference(service, policy, r.Scheme); err != nil {
